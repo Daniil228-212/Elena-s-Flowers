@@ -1,0 +1,931 @@
+import React, { useEffect, useMemo, useState } from "react";
+
+// --- Helper types
+const CATEGORIES = ["Все", "Цветы", "Грунты", "Горшки", "Аксессуары"] as const;
+
+type Category = typeof CATEGORIES[number];
+
+type Product = {
+  id: string;
+  title: string;
+  price: number; // ₽
+  oldPrice?: number; // ₽
+  img: string;
+  category: Exclude<Category, "Все">;
+};
+
+// --- Demo catalog data (вы можете заменить на загрузку из API)
+const PRODUCTS: Product[] = [
+  {
+    id: "wedding-bouquet",
+    title: "Свадебный букет",
+    price: 8500,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/2d20822b-04d5-42b1-aee7-9d9d6578df9c.jpg",
+    category: "Цветы",
+  },
+  {
+    id: "spring-mix",
+    title: "Весенний микс",
+    price: 2500,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/a80fc7ba-5f6c-407c-8e0f-ae409b720eba.jpg",
+    category: "Цветы",
+  },
+  {
+    id: "romance",
+    title: "Романтика",
+    price: 4500,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/78b4bb1e-ee2b-4951-9d97-dfb88c75c1d2.jpg",
+    category: "Цветы",
+  },
+  {
+    id: "bouquet-gentle",
+    title: 'Букет роз "Нежность"',
+    price: 3500,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/8357e640-7f9d-4068-b85c-914b431246ed.jpg",
+    category: "Цветы",
+  },
+  {
+    id: "chrys-mix",
+    title: "Хризантемы микс",
+    price: 2200,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/2c5fdcc6-809c-42a4-b7a7-70c1de41e10a.jpg",
+    category: "Цветы",
+  },
+  {
+    id: "tulip-spring",
+    title: 'Тюльпаны "Весна"',
+    price: 1260,
+    oldPrice: 1800,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/2c5fdcc6-809c-42a4-b7a7-70c1de41e10a.jpg",
+    category: "Цветы",
+  },
+  {
+    id: "peony-premium",
+    title: "Пионы премиум",
+    price: 3600,
+    oldPrice: 4500,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/8357e640-7f9d-4068-b85c-914b431246ed.jpg",
+    category: "Цветы",
+  },
+  {
+    id: "lily-white",
+    title: "Лилии белые",
+    price: 2800,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/8357e640-7f9d-4068-b85c-914b431246ed.jpg",
+    category: "Цветы",
+  },
+  {
+    id: "orchid-pot",
+    title: "Орхидея в горшке",
+    price: 3200,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/a80fc7ba-5f6c-407c-8e0f-ae409b720eba.jpg",
+    category: "Горшки",
+  },
+  {
+    id: "soil-10",
+    title: "Грунт универсальный 10л",
+    price: 450,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/88f0082d-c9ab-4167-986b-a34110c93177.jpg",
+    category: "Грунты",
+  },
+  {
+    id: "soil-orchid-5",
+    title: "Грунт для орхидей 5л",
+    price: 380,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/88f0082d-c9ab-4167-986b-a34110c93177.jpg",
+    category: "Грунты",
+  },
+  {
+    id: "soil-rose-8",
+    title: "Грунт для роз 8л",
+    price: 420,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/88f0082d-c9ab-4167-986b-a34110c93177.jpg",
+    category: "Грунты",
+  },
+  {
+    id: "soil-peat-15",
+    title: "Грунт торфяной 15л",
+    price: 520,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/88f0082d-c9ab-4167-986b-a34110c93177.jpg",
+    category: "Грунты",
+  },
+  {
+    id: "drain-keramzit-3",
+    title: "Дренаж керамзит 3л",
+    price: 280,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/88f0082d-c9ab-4167-986b-a34110c93177.jpg",
+    category: "Грунты",
+  },
+  {
+    id: "pot-ceramic-white",
+    title: "Керамический горшок белый",
+    price: 890,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/88f0082d-c9ab-4167-986b-a34110c93177.jpg",
+    category: "Горшки",
+  },
+  {
+    id: "pot-ceramic-pink",
+    title: "Керамический горшок розовый",
+    price: 950,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/88f0082d-c9ab-4167-986b-a34110c93177.jpg",
+    category: "Горшки",
+  },
+  {
+    id: "pot-clay-big",
+    title: "Горшок глиняный большой",
+    price: 1250,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/88f0082d-c9ab-4167-986b-a34110c93177.jpg",
+    category: "Горшки",
+  },
+  {
+    id: "pot-hanging",
+    title: "Горшок подвесной",
+    price: 680,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/88f0082d-c9ab-4167-986b-a34110c93177.jpg",
+    category: "Горшки",
+  },
+  {
+    id: "cachepot-decor",
+    title: "Кашпо декоративное",
+    price: 1450,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/88f0082d-c9ab-4167-986b-a34110c93177.jpg",
+    category: "Горшки",
+  },
+  {
+    id: "fert-universal",
+    title: "Удобрение универсальное",
+    price: 320,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/88f0082d-c9ab-4167-986b-a34110c93177.jpg",
+    category: "Аксессуары",
+  },
+  {
+    id: "secateur",
+    title: "Секатор садовый",
+    price: 850,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/88f0082d-c9ab-4167-986b-a34110c93177.jpg",
+    category: "Аксессуары",
+  },
+  {
+    id: "watering-can-2l",
+    title: "Лейка декоративная 2л",
+    price: 580,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/88f0082d-c9ab-4167-986b-a34110c93177.jpg",
+    category: "Аксессуары",
+  },
+  {
+    id: "sprayer",
+    title: "Опрыскиватель для цветов",
+    price: 420,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/88f0082d-c9ab-4167-986b-a34110c93177.jpg",
+    category: "Аксессуары",
+  },
+  {
+    id: "pots-stand",
+    title: "Подставка для горшков",
+    price: 720,
+    img: "https://cdn.poehali.dev/projects/57525442-6faa-4c81-bc25-dfbf0d7c0151/files/88f0082d-c9ab-4167-986b-a34110c93177.jpg",
+    category: "Аксессуары",
+  },
+];
+
+// --- Simple currency formatter
+const fmt = (n: number) => n.toLocaleString("ru-RU") + "₽";
+
+// --- AI bouquet generator (rule-of-thumb)
+function generateBouquet(budget: number) {
+  // Базовые цены (условные):
+  const priceRose = 200;
+  const priceChrys = 120;
+  const wrap = 250; // оформление
+  const delivery = 0; // доставка отдельно
+
+  let rest = Math.max(0, budget - wrap - delivery);
+  // Пропорция: 60% розы, 40% хризантемы
+  const roses = Math.max(3, Math.floor((rest * 0.6) / priceRose));
+  const chryses = Math.max(3, Math.floor((rest * 0.4) / priceChrys));
+  const subtotal = roses * priceRose + chryses * priceChrys + wrap;
+
+  return {
+    roses,
+    chryses,
+    wrap,
+    subtotal,
+    text: `Розы — ${roses} шт, хризантемы — ${chryses} шт, оформление — ${fmt(wrap)}`,
+  };
+}
+
+export default function ElenaFlowersApp() {  // state
+  const [showAuth, setShowAuth] = useState(false);
+  const [showCart, setShowCart] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
+  const [q, setQ] = useState("");
+  const [tab, setTab] = useState<Category>("Все");
+  const [budget, setBudget] = useState("");
+  const [plan, setPlan] = useState<null | { roses: number; chryses: number; wrap: number; subtotal: number }>(null);
+  const [maxAll, setMaxAll] = useState(6); // ограничение карточек в разделе "Все"
+
+  const filtered = useMemo(() => {
+    const byCat = (p: Product) => (tab === "Все" ? true : p.category === tab);
+    const byQuery = (p: Product) =>
+      !q.trim() || p.title.toLowerCase().includes(q.trim().toLowerCase());
+    return PRODUCTS.filter((p) => byCat(p) && byQuery(p));
+  }, [q, tab]);
+
+  const visible = useMemo(
+    () => (tab === "Все" ? filtered.slice(0, maxAll) : filtered),
+    [filtered, tab, maxAll]
+  );
+
+  useEffect(() => { setMaxAll(6); }, [tab]);
+
+  function addToCart(p: Product) {
+    setCartCount((c) => c + 1);
+  }
+
+  function onGenerate() {
+    const b = parseInt(budget, 10);
+    if (isNaN(b) || b < 1000) {
+      alert("Минимальный бюджет — 1000₽");
+      return;
+    }
+    const res = generateBouquet(b);
+    setPlan(res);
+  }
+
+  function openAccount(e?: React.MouseEvent) {
+    if (e && (e.metaKey || e.ctrlKey)) {
+      window.open('/account', '_blank');
+      return;
+    }
+    setShowAuth(true);
+  }
+  function openCart(e?: React.MouseEvent) {
+    if (e && (e.metaKey || e.ctrlKey)) {
+      window.open('/cart', '_blank');
+      return;
+    }
+    setShowCart(true);
+  }
+
+  return (
+    <div className="relative z-10 min-h-screen bg-white text-gray-900">
+      {/* Floating rose petals background */}
+      <Petals />
+      {/* Header */}
+      <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-pink-100">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <LogoMark className="w-10 h-10 bg-pink-600" />
+              <div>
+                <h1 className="text-3xl font-bold text-pink-600">Elena's Flowers</h1>
+                <p className="text-sm text-gray-500">Доставка цветов и товаров для флористики</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <button className="h-11 rounded-md px-4 hover:bg-gray-100 transition" aria-label="Профиль" title="Открыть личный кабинет (Ctrl/⌘-клик — в новой вкладке)" onClick={openAccount}>
+                <UserIcon />
+              </button>
+              <button className="relative h-11 rounded-md px-4 border hover:bg-gray-50 transition" aria-label="Корзина" title="Открыть корзину (Ctrl/⌘-клик — в новой вкладке)" onClick={openCart}>
+                <CartIcon />
+                {cartCount > 0 && (
+                  <span className="absolute -top-2 -right-2 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-pink-600 text-white text-xs font-semibold px-1">
+                    {cartCount}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero */}
+      <section className="relative py-20 overflow-hidden min-h-[70vh] flex items-center">
+        <div className="absolute inset-0 opacity-20 pointer-events-none">
+          <div className="absolute top-20 left-10 w-64 h-64 bg-pink-300 rounded-full blur-3xl animate-pulse" />
+          <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-300 rounded-full blur-3xl animate-pulse [animation-delay:1s]" />
+          <div className="absolute top-1/2 left-1/2 w-80 h-80 bg-green-200 rounded-full blur-3xl animate-pulse [animation-delay:2s]" />
+        </div>
+        <div className="container mx-auto px-4 relative z-10 text-center">
+          <div className="inline-flex items-center mb-4 text-lg px-6 py-2 bg-pink-50 border border-pink-100 rounded-full font-semibold">
+            🎉 Скидка 25% на первую доставку!
+          </div>
+          <h2 className="text-5xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent">
+            Свежие цветы с доставкой
+          </h2>
+          <p className="text-xl text-gray-600 mb-8">
+            Создайте уникальный букет с помощью ИИ или выберите из готовых композиций
+          </p>
+          <div className="flex gap-4 justify-center">
+            <a href="#ai" className="btn-primary text-lg">✨ ИИ-генератор букетов</a>
+            <a href="#catalog" className="btn-outline text-lg">Каталог</a>
+          </div>
+        </div>
+      </section>
+
+      {/* Popular */}
+      <section className="py-16 bg-white" id="popular">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-12">
+            <h3 className="text-4xl font-bold mb-4">🌟 Популярные букеты</h3>
+            <p className="text-lg text-gray-600">Композиции, которые выбирают чаще всего</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+            {PRODUCTS.filter((p) => ["wedding-bouquet", "spring-mix", "romance"].includes(p.id)).map(
+              (p) => (
+                <Card key={p.id} product={p} add={() => addToCart(p)} />
+              )
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Catalog */}
+      <section className="py-16 bg-white/50" id="catalog">
+        <div className="container mx-auto px-4">
+          <h3 className="text-4xl font-bold text-center mb-8">Каталог</h3>
+
+          <div className="max-w-md mx-auto mb-8 relative">
+            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 opacity-60" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Поиск товаров..."
+              className="pl-10 w-full h-12 rounded-md border px-3 focus:outline-none focus:ring-2 focus:ring-pink-400"
+            />
+          </div>
+
+          <div className="grid w-full max-w-2xl mx-auto grid-cols-5 h-10 bg-gray-100 rounded-md p-1 text-gray-600 mb-8">
+            {CATEGORIES.map((c) => (
+              <button
+                key={c}
+                onClick={() => setTab(c)}
+                className={`rounded-sm text-sm font-medium transition ${
+                  tab === c ? "bg-white text-gray-900 shadow" : "hover:text-gray-900"
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {visible.map((p) => (
+              <Card key={p.id} product={p} add={() => addToCart(p)} />
+            ))}
+          </div>
+
+          {tab === "Все" && filtered.length > visible.length && (
+            <div className="flex justify-center mt-8">
+              <button className="btn-outline h-11 px-6 inline-flex items-center" onClick={() => setMaxAll((m) => m + 6)}>
+                Ещё <ArrowRightIcon className="ml-2" />
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Deals */}
+      <section className="py-16 bg-white/50" id="deals">
+        <div className="container mx-auto px-4">
+          <h3 className="text-4л font-bold text-center mb-4">🔥 Горящие скидки</h3>
+          <p className="text-center text-gray-600 mb-12">Успейте купить со скидкой!</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+            {["tulip-spring", "peony-premium"].map((id) => {
+              const p = PRODUCTS.find((x) => x.id === id)!;
+              return (
+                <div key={id} className="rounded-lg border-2 border-red-200 shadow-sm hover:shadow-md transition overflow-hidden">
+                  <div className="flex gap-4">
+                    <img src={p.img} alt={p.title} className="w-32 h-32 object-cover" />
+                    <div className="flex-1 p-4">
+                      {p.oldPrice && (
+                        <span className="inline-block text-xs font-semibold bg-red-500 text-white rounded-full px-2 py-0.5 mb-2">
+                          -{Math.round(100 - (p.price / p.oldPrice) * 100)}%
+                        </span>
+                      )}
+                      <h4 className="font-bold text-lg mb-2">{p.title}</h4>
+                      <div className="flex items-center gap-2 mb-3">
+                        <span className="text-xl font-bold text-pink-600">{fmt(p.price)}</span>
+                        {p.oldPrice && (
+                          <span className="line-through text-gray-500">{fmt(p.oldPrice)}</span>
+                        )}
+                      </div>
+                      <button className="btn-primary h-9 px-3" onClick={() => addToCart(p)}>
+                        Купить
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* AI generator */}
+      <section className="py-16 bg-gradient-to-r from-purple-100 to-pink-100" id="ai">
+        <div className="container mx-auto px-4">
+          <div className="max-w-2xl mx-auto text-center mb-8">
+            <SparklesIcon className="mx-auto mb-4" size={48} />
+            <h3 className="text-4xl font-bold mb-2">ИИ-генератор букетов</h3>
+            <p className="text-lg text-gray-600">Укажите бюджет, и мы предложим состав букета из роз и хризантем</p>
+          </div>
+
+          <div className="max-w-2xl mx-auto rounded-lg border bg-white shadow-sm overflow-hidden">
+            <div className="p-6 border-b">
+              <h4 className="text-2xl font-semibold">Создайте свой букет</h4>
+              <p className="text-sm text-gray-500">Минимальная сумма: 1000₽</p>
+            </div>
+            <div className="p-6">
+              <div className="grid gap-4">
+                <label className="block text-sm font-medium">
+                  Ваш бюджет (₽)
+                  <input
+                    type="number"
+                    min={1000}
+                    value={budget}
+                    onChange={(e) => setBudget(e.target.value)}
+                    placeholder="Например, 3000"
+                    className="mt-2 w-full h-11 rounded-md border px-3 focus:outline-none focus:ring-2 focus:ring-pink-400"
+                  />
+                </label>
+                <button className="btn-primary h-11" onClick={onGenerate}>
+                  ✨ Сгенерировать букет
+                </button>
+                {plan && (
+                  <div className="rounded-md bg-pink-50 border border-pink-200 p-4 text-left">
+                    <p className="font-medium mb-1">Предложение по составу:</p>
+                    <ul className="list-disc pl-5 text-sm text-gray-700 space-y-1">
+                      <li>Розы: {plan.roses} шт</li>
+                      <li>Хризантемы: {plan.chryses} шт</li>
+                      <li>Оформление: {fmt(plan.wrap)}</li>
+                    </ul>
+                    <p className="mt-3 font-semibold">Итого: {fmt(plan.subtotal)}</p>
+                    <div className="mt-3 flex gap-2">
+                      <button className="btn-outline" onClick={() => setPlan(null)}>Изменить бюджет</button>
+                      <button className="btn-primary" onClick={() => alert("Добавлено в корзину")}>Добавить в корзину</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Delivery */}
+      <section className="py-16 bg-gradient-to-r from-green-100 to-blue-100" id="delivery">
+        <div className="container mx-auto px-4">
+          <div className="max-w-2xl mx-auto text-center mb-8">
+            <TruckIcon className="mx-auto mb-4" size={48} />
+            <h3 className="text-4xl font-bold mb-2">Доставка</h3>
+            <div className="inline-flex items-center rounded-full bg-green-500 text-white text-lg px-6 py-2">
+              25% скидка на первый заказ!
+            </div>
+          </div>
+
+          <DeliveryForm />
+        </div>
+      </section>
+
+      {/* Modals */}
+      {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
+      {showCart && <CartModal count={cartCount} onClose={() => setShowCart(false)} onOpenTab={() => window.open('/cart', '_blank')} />}
+
+      {/* Reviews */}
+      <section className="py-16 bg-white/50" id="reviews">
+        <div className="container mx-auto px-4">
+          <h3 className="text-4xl font-bold text-center mb-12">Отзывы клиентов</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+            <ReviewCard name="Анна К.">
+              Прекрасные цветы! Доставили вовремя, букет свежий и красивый. Спасибо!
+            </ReviewCard>
+            <ReviewCard name="Михаил П.">
+              ИИ-генератор букетов — просто находка! Помог подобрать идеальный подарок.
+            </ReviewCard>
+            <ReviewCard name="Елена С.">
+              Отличный сервис, удобная доставка. Буду заказывать ещё!
+            </ReviewCard>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-gradient-to-r from-pink-600 to-purple-600 text-white py-12">
+        <div className="container mx-auto px-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div>
+              <h4 className="text-2xl font-bold mb-4">Elena's Flowers</h4>
+              <p className="text-pink-100">Свежие цветы с любовью</p>
+            </div>
+            <div>
+              <h5 className="font-bold mb-3">Контакты</h5>
+              <div className="space-y-2 text-pink-100">
+                <p className="flex items-center gap-2">
+                  <PhoneIcon /> +7 (999) 123-45-67
+                </p>
+                <p className="flex items-center gap-2">
+                  <MailIcon /> info@elenasflowers.ru
+                </p>
+              </div>
+            </div>
+            <div>
+              <h5 className="font-bold mb-3">О нас</h5>
+              <p className="text-pink-100">Мы создаём красоту уже более 10 лет. Доставка по всему городу.</p>
+            </div>
+          </div>
+          <div className="border-t border-pink-400 mt-8 pt-8 text-center text-pink-100">
+            <p>© {new Date().getFullYear()} Elena's Flowers. Все права защищены.</p>
+          </div>
+        </div>
+        <a
+          href="https://t.me/pnkma"
+          target="_blank"
+          rel="noreferrer"
+          className="fixed bottom-6 right-6 z-50 bg-blue-600 text-white p-4 rounded-full shadow-lg hover:scale-110 transition"
+          aria-label="Связаться через Telegram"
+        >
+          <MessageIcon size={28} />
+        </a>
+      </footer>
+
+      {/* Utility styles */}
+      <style>{`
+        .btn-primary {
+          display: inline-flex; align-items: center; justify-content: center;
+          font-weight: 500; background: #db2777; color: #fff;
+          border-radius: 0.375rem; padding: 0.625rem 1.25rem; transition: background .2s ease;
+        }
+        .btn-primary:hover { background: #be185d; }
+        .btn-outline {
+          display: inline-flex; align-items: center; justify-content: center;
+          font-weight: 500; background: #fff; color: #111827; border: 1px solid #e5e7eb;
+          border-radius: 0.375rem; padding: 0.625rem 1.25rem; transition: background .2s ease;
+        }
+        .btn-outline:hover { background: #f9fafb; }
+      `}</style>
+    </div>
+  );
+}
+
+// --- Components
+function Petals() {
+  useEffect(() => {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'fixed inset-0 w-full h-full pointer-events-none';
+    const ctx = canvas.getContext('2d')!;
+    document.body.appendChild(canvas);
+
+    const DPR = Math.min(window.devicePixelRatio || 1, 2);
+    function resize() {
+      const w = canvas.width = Math.floor(window.innerWidth * DPR);
+      const h = canvas.height = Math.floor(window.innerHeight * DPR);
+      canvas.style.width = '100%';
+      canvas.style.height = '100%';
+      return { w, h };
+    }
+    let { w, h } = resize();
+
+    type P = { x: number; y: number; r: number; a: number; vx: number; vy: number; rot: number; rotSpd: number; hue: number };
+    const petals: P[] = Array.from({ length: Math.max(24, Math.floor(w / 70)) }).map(() => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: 6 + Math.random() * 12,
+      a: Math.random() * Math.PI * 2,
+      vx: (-0.4 + Math.random() * 0.8) * DPR,
+      vy: (0.2 + Math.random() * 0.7) * DPR,
+      rot: Math.random() * Math.PI * 2,
+      rotSpd: (Math.random() - 0.5) * 0.01,
+      hue: 338 + Math.random() * 18,
+    }));
+
+    let raf = 0;
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+      for (const p of petals) {
+        p.x += p.vx; p.y += p.vy; p.rot += p.rotSpd;
+        if (p.y - p.r > h) { p.y = -p.r; p.x = Math.random() * w; }
+        if (p.x + p.r < 0) p.x = w + p.r; if (p.x - p.r > w) p.x = -p.r;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        const grd = ctx.createRadialGradient(0, 0, 0, 0, 0, p.r);
+        grd.addColorStop(0, `hsla(${p.hue}, 90%, 88%, .95)`);
+        grd.addColorStop(1, `hsla(${p.hue}, 70%, 62%, .25)`);
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        // две полулепестковые эллипсы — создают форму лепестка
+        ctx.ellipse(0, 0, p.r * 0.9, p.r * 0.45, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, p.r * 0.9, p.r * 0.45, Math.PI / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+
+    const onResize = () => { ({ w, h } = resize()); };
+    window.addEventListener('resize', onResize);
+
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.remove(); };
+  }, []);
+  return null;
+}
+
+function AuthModal({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center">
+      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-md rounded-xl bg-white shadow-xl border p-6">
+        <h3 className="text-2xl font-semibold mb-1">Личный кабинет</h3>
+        <p className="text-sm text-gray-600 mb-4">Войдите или создайте аккаунт, чтобы оформлять заказы быстрее</p>
+        <form className="grid gap-3">
+          <input className="h-11 rounded-md border px-3" placeholder="Email" type="email" />
+          <input className="h-11 rounded-md border px-3" placeholder="Пароль" type="password" />
+          <button type="button" className="btn-primary h-11" onClick={onClose}>Войти</button>
+        </form>
+        <div className="mt-4 text-sm text-gray-500">Нет аккаунта? <a className="text-pink-600 hover:underline" href="/signup" target="_blank" rel="noreferrer">Зарегистрироваться</a></div>
+        <button className="absolute top-3 right-3 text-gray-500 hover:text-gray-800" onClick={onClose} aria-label="Закрыть">✕</button>
+      </div>
+    </div>
+  );
+}
+
+function CartModal({ count, onClose, onOpenTab }: { count: number; onClose: () => void; onOpenTab: () => void }) {
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center">
+      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-lg rounded-xl bg-white shadow-xl border p-6">
+        <h3 className="text-2xl font-semibold mb-1">Корзина</h3>
+        <p className="text-sm text-gray-600 mb-4">Товаров: {count}</p>
+        <div className="rounded-md border bg-gray-50 p-4 text-sm text-gray-700">
+          Это демо-версии товаров. Реальные позиции можно подтягивать из API.
+        </div>
+        <div className="mt-4 flex gap-3">
+          <button className="btn-outline flex-1" onClick={onClose}>Продолжить покупки</button>
+          <button className="btn-primary flex-1" onClick={onOpenTab}>Перейти в корзину</button>
+        </div>
+        <button className="absolute top-3 right-3 text-gray-500 hover:text-gray-800" onClick={onClose} aria-label="Закрыть">✕</button>
+      </div>
+    </div>
+  );
+}
+
+function LogoMark({ className = '' }: { className?: string }) {
+  // Используем растровый логотип как маску, чтобы перекрашивать под основной цвет (#db2777 / pink-600)
+  return (
+    <div
+      className={className}
+      style={{
+        WebkitMaskImage: "url(/mnt/data/rose.webp)",
+        maskImage: "url(/mnt/data/rose.webp)",
+        WebkitMaskRepeat: "no-repeat",
+        maskRepeat: "no-repeat",
+        WebkitMaskPosition: "center",
+        maskPosition: "center",
+        WebkitMaskSize: "contain",
+        maskSize: "contain",
+      }}
+      aria-label="Логотип"
+    />
+  );
+}
+
+// --- Cards
+function Card({ product, add }: { product: Product; add: () => void }) {
+  return (
+    <div className="rounded-lg border bg-white shadow-sm overflow-hidden hover:shadow-md transition">
+      <div className="relative">
+        <img src={product.img} alt={product.title} className="w-full h-64 object-cover" />
+        {product.oldPrice && (
+          <div className="absolute top-3 right-3 bg-red-500 text-white text-xs font-semibold px-2 py-0.5 rounded-full animate-pulse">
+            -{Math.round(100 - (product.price / product.oldPrice) * 100)}%
+          </div>
+        )}
+      </div>
+      <div className="p-6">
+        <h3 className="font-semibold tracking-tight text-xl">{product.title}</h3>
+        <div className="mt-2 flex items-center gap-2">
+          <span className="text-2xl font-bold text-pink-600">{fmt(product.price)}</span>
+          {product.oldPrice && (
+            <span className="text-lg line-through text-gray-500">{fmt(product.oldPrice)}</span>
+          )}
+        </div>
+        <button className="btn-primary mt-4 w-full" onClick={add}>
+          <CartIcon className="mr-2" /> В корзину
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function DeliveryForm() {
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name || !phone || !address || !date || !time) {
+      alert("Пожалуйста, заполните все поля");
+      return;
+    }
+    alert(
+      `Заказ оформлен!\nИмя: ${name}\nТелефон: ${phone}\nАдрес: ${address}\nДата: ${date}\nВремя: ${time}`
+    );
+  }
+
+  return (
+    <form className="max-w-2xl mx-auto rounded-lg border bg-white shadow-sm p-6" onSubmit={submit}>
+      <div className="grid gap-4">
+        <label className="block text-sm font-medium">
+          ФИО
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Иванов Иван Иванович"
+            className="mt-2 w-full h-11 rounded-md border px-3 focus:outline-none focus:ring-2 focus:ring-green-400"
+            required
+          />
+        </label>
+        <label className="block text-sm font-medium">
+          Телефон
+          <input
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="+7 (999) 123-45-67"
+            className="mt-2 w-full h-11 rounded-md border px-3 focus:outline-none focus:ring-2 focus:ring-green-400"
+            required
+          />
+        </label>
+        <label className="block text-sm font-medium">
+          Адрес доставки
+          <textarea
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder="Город, улица, дом, квартира"
+            className="mt-2 w-full min-h-[80px] rounded-md border p-3 focus:outline-none focus:ring-2 focus:ring-green-400"
+            required
+          />
+        </label>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <label className="block text_sm font-medium">
+            Дата
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="mt-2 w-full h-11 rounded-md border px-3 focus:outline-none focus:ring-2 focus:ring-green-400"
+              required
+            />
+          </label>
+          <label className="block text-sm font-medium">
+            Время
+            <input
+              type="time"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+              className="mt-2 w-full h-11 rounded-md border px-3 focus:outline-none focus:ring-2 focus:ring-green-400"
+              required
+            />
+          </label>
+        </div>
+        <div className="flex gap-3">
+          <button className="btn-primary h-11 flex-1" type="submit">
+            Отправить заказ
+          </button>
+          <a className="btn-outline h-11 flex-1 text-center" href="https://t.me/pnkma" target="_blank" rel="noreferrer">
+            Telegram
+          </a>
+        </div>
+      </div>
+    </form>
+  );
+}
+
+function ReviewCard({ name, children }: { name: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-lg border bg-white shadow-sm">
+      <div className="p-6">
+        <div className="flex items-center gap-2 mb-2">
+          <div className="w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center">
+            <UserIcon />
+          </div>
+          <h3 className="font-semibold tracking-tight text-lg">{name}</h3>
+        </div>
+        <div className="flex gap-1 mb-4">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <StarIcon key={i} size={16} className="text-yellow-500" />
+          ))}
+        </div>
+        <p className="text-gray-600">{children}</p>
+      </div>
+    </div>
+  );
+}
+
+// --- Icons (Lucide-like minimal SVGs)
+function IconBase({ size = 20, className = "", children }: any) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      {children}
+    </svg>
+  );
+}
+
+function UserIcon(props: any) {
+  return (
+    <IconBase {...props}>
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </IconBase>
+  );
+}
+function CartIcon(props: any) {
+  return (
+    <IconBase {...props}>
+      <circle cx="8" cy="21" r="1" />
+      <circle cx="19" cy="21" r="1" />
+      <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+    </IconBase>
+  );
+}
+function SearchIcon(props: any) {
+  return (
+    <IconBase {...props}>
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.3-4.3" />
+    </IconBase>
+  );
+}
+function SparklesIcon(props: any) {
+  return (
+    <IconBase {...props}>
+      <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+      <path d="M20 3v4" />
+      <path d="M22 5h-4" />
+      <path d="M4 17v2" />
+      <path d="M5 18H3" />
+    </IconBase>
+  );
+}
+function TruckIcon(props: any) {
+  return (
+    <IconBase {...props}>
+      <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+      <path d="M15 18H9" />
+      <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+      <circle cx="17" cy="18" r="2" />
+      <circle cx="7" cy="18" r="2" />
+    </IconBase>
+  );
+}
+function PhoneIcon(props: any) {
+  return (
+    <IconBase {...props}>
+      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+    </IconBase>
+  );
+}
+function MailIcon(props: any) {
+  return (
+    <IconBase {...props}>
+      <rect width="20" height="16" x="2" y="4" rx="2" />
+      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+    </IconBase>
+  );
+}
+function StarIcon(props: any) {
+  return (
+    <IconBase {...props}>
+      <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" />
+    </IconBase>
+  );
+}
+function MessageIcon(props: any) {
+  return (
+    <IconBase {...props}>
+      <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+    </IconBase>
+  );
+}
+function ArrowRightIcon(props: any) {
+  return (
+    <IconBase {...props}>
+      <path d="M5 12h14" />
+      <path d="m13 5 7 7-7 7" />
+    </IconBase>
+  );
+}
